@@ -129,3 +129,47 @@ function nameRepeatedHours(day: DayGroup, zone: string): void {
     }
   }
 }
+
+export type RepeatNote = { date: string; reason: "no-such-hour" | "repeated-hour-first" | "repeated-hour-tapped" };
+
+// "The same hour every day" means the same hour on the room's own clock, not every 24 hours.
+export function dailyRepeat(room: Room, tappedInstant: string): { instants: string[]; notes: RepeatNote[] } {
+  if (!isSlot(room, tappedInstant)) throw new RangeError(`${tappedInstant} is not a slot in ${room.id}`);
+
+  const { hour } = inZone(tappedInstant, room.zone);
+  const slotsByDate = new Map<string, string[]>();
+  for (const instant of slotsFor(room)) {
+    const local = inZone(instant, room.zone);
+    const date = local.toPlainDate().toString();
+    const matches = slotsByDate.get(date) ?? [];
+    if (local.hour === hour) matches.push(instant);
+    slotsByDate.set(date, matches);
+  }
+
+  const instants: string[] = [];
+  const notes: RepeatNote[] = [];
+  for (const [date, matches] of slotsByDate) {
+    if (matches.length === 0) {
+      if (hourIsSkipped(room, date, hour)) notes.push({ date, reason: "no-such-hour" });
+    } else if (matches.length === 1) {
+      instants.push(matches[0]);
+    } else if (matches.includes(tappedInstant)) {
+      instants.push(tappedInstant);
+      notes.push({ date, reason: "repeated-hour-tapped" });
+    } else {
+      instants.push(matches[0]);
+      notes.push({ date, reason: "repeated-hour-first" });
+    }
+  }
+  return { instants, notes };
+}
+
+// True when the clocks jump over this hour while the room is running. Temporal resolves a
+// local time that does not exist to a later one, so a different hour comes back.
+function hourIsSkipped(room: Room, date: string, hour: number): boolean {
+  const resolved = Temporal.PlainDate.from(date).toZonedDateTime({
+    timeZone: room.zone,
+    plainTime: new Temporal.PlainTime(hour),
+  });
+  return resolved.hour !== hour && isSlot(room, formatInstant(resolved.epochMilliseconds));
+}
