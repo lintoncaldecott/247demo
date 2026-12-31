@@ -1,0 +1,15 @@
+# Private planning notes: not for the public repository
+docs/superpowers/
+
+node_modules/
+dist/
+.env
+.env.*
+.dev.vars
+.wrangler/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+.DS_Store
+.neon
