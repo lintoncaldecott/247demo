@@ -1,8 +1,9 @@
 import { neon } from "@neondatabase/serverless";
+import type { RoomDetail } from "../shared/types";
 import { seedBookings } from "./seed";
 
 export type Query = (text: string, params?: unknown[]) => Promise<Record<string, unknown>[]>;
-export type Booking = { roomId: string; slotStart: string; firstName: string; cancelToken: string };
+export type Booking = { id: string; roomId: string; slotStart: string; firstName: string; cancelToken: string };
 
 export function neonQuery(databaseUrl: string): Query {
   const sql = neon(databaseUrl);
@@ -11,14 +12,14 @@ export function neonQuery(databaseUrl: string): Query {
 
 // Formatted in SQL so every driver returns the same text that slotsFor produces.
 const SLOT_START = `to_char(slot_start at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"') as "slotStart"`;
-const BOOKING = `room_id as "roomId", ${SLOT_START}, first_name as "firstName", cancel_token as "cancelToken"`;
+const BOOKING = `id::text as id, room_id as "roomId", ${SLOT_START}, first_name as "firstName", cancel_token as "cancelToken"`;
 
-export async function listBookings(q: Query, roomId: string): Promise<{ slotStart: string; firstName: string }[]> {
+export async function listBookings(q: Query, roomId: string): Promise<RoomDetail["bookings"]> {
   const rows = await q(
-    `select ${SLOT_START}, first_name as "firstName" from bookings where room_id = $1 order by slot_start`,
+    `select id::text as id, ${SLOT_START}, first_name as "firstName" from bookings where room_id = $1 order by slot_start`,
     [roomId],
   );
-  return rows as { slotStart: string; firstName: string }[];
+  return rows as RoomDetail["bookings"];
 }
 
 export async function countByRoom(q: Query): Promise<Record<string, number>> {

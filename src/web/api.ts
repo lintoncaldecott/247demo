@@ -47,5 +47,10 @@ export async function book(roomId: string, booking: BookRequest): Promise<BookRe
 }
 
 export async function cancel(cancelToken: string): Promise<void> {
-  await request(`/api/bookings/${encodeURIComponent(cancelToken)}`, { method: "DELETE" });
+  try {
+    await request(`/api/bookings/${encodeURIComponent(cancelToken)}`, { method: "DELETE" });
+  } catch (error) {
+    // A 404 means the booking has already gone, for example in the daily reset. That is what was asked for.
+    if (!(error instanceof ApiFailure && error.status === 404)) throw error;
+  }
 }

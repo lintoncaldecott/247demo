@@ -15,9 +15,9 @@ type Props = {
 
 export function BookDialog({ roomId, slotStart, title, roomTime, onBooked, onTaken, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  // One key for as long as the dialog is open. If the answer is lost and the visitor
-  // presses Book again, the server recognises the request and does not book twice.
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  // If the answer is lost and the visitor presses Book again, the same key lets the server
+  // recognise the request and not book twice. Changing the form makes it a new request.
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [name, setName] = useState("");
   const [everyDay, setEveryDay] = useState(false);
   const [nameError, setNameError] = useState(false);
@@ -29,6 +29,15 @@ export function BookDialog({ roomId, slotStart, title, roomTime, onBooked, onTak
     element.showModal();
     return () => element.close(); // closing, not just removing, gives focus back to the Book button
   }, []);
+
+  function changeName(value: string) {
+    setName(value);
+    setIdempotencyKey(crypto.randomUUID());
+  }
+  function changeEveryDay(value: boolean) {
+    setEveryDay(value);
+    setIdempotencyKey(crypto.randomUUID());
+  }
 
   async function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -59,7 +68,7 @@ export function BookDialog({ roomId, slotStart, title, roomTime, onBooked, onTak
           autoComplete="given-name"
           maxLength={20}
           value={name}
-          onChange={(event) => setName(event.target.value)}
+          onChange={(event) => changeName(event.target.value)}
           aria-invalid={nameError}
           aria-describedby={nameError ? "name-error name-hint" : "name-hint"}
         />
@@ -74,10 +83,10 @@ export function BookDialog({ roomId, slotStart, title, roomTime, onBooked, onTak
         <fieldset>
           <legend>Which hours?</legend>
           <label>
-            <input type="radio" name="repeat" checked={!everyDay} onChange={() => setEveryDay(false)} /> Just this hour
+            <input type="radio" name="repeat" checked={!everyDay} onChange={() => changeEveryDay(false)} /> Just this hour
           </label>
           <label>
-            <input type="radio" name="repeat" checked={everyDay} onChange={() => setEveryDay(true)} /> This hour every
+            <input type="radio" name="repeat" checked={everyDay} onChange={() => changeEveryDay(true)} /> This hour every
             day
           </label>
           {roomTime && <p className="hint">Every day means {roomTime}, the room’s own clock.</p>}

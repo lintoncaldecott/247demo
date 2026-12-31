@@ -10,7 +10,8 @@ const EASTER_2AM = "2027-03-28T01:00:00Z";
 const holy = findRoom("holy-week")!;
 
 // A stand-in for the API that remembers bookings, so the page can be checked after it reloads.
-let bookings: { slotStart: string; firstName: string }[];
+let bookings: { id: string; slotStart: string; firstName: string }[];
+let nextId: number;
 let answerBooking: (request: BookRequest) => Promise<Response>;
 let cancelStatus: number;
 let sent: { method: string; path: string; body?: BookRequest }[];
@@ -18,8 +19,9 @@ let sent: { method: string; path: string; body?: BookRequest }[];
 const reply = (status: number, body?: unknown) =>
   new Response(body === undefined ? null : JSON.stringify(body), { status });
 const booked = (request: BookRequest, extra: Partial<BookResponse> = {}) => {
-  bookings.push({ slotStart: request.slotStart, firstName: request.firstName });
-  const mine = [{ slotStart: request.slotStart, cancelToken: `token-${request.firstName}` }];
+  const id = String(nextId++);
+  bookings.push({ id, slotStart: request.slotStart, firstName: request.firstName });
+  const mine = [{ id, slotStart: request.slotStart, cancelToken: `token-${request.firstName}` }];
   return reply(201, { booked: mine, taken: [], notes: [], replayed: false, ...extra });
 };
 const takenReply = () => reply(409, { error: "taken", message: "Someone just took that hour." });
@@ -47,6 +49,7 @@ HTMLDialogElement.prototype.close = function () {
 
 beforeEach(() => {
   bookings = [];
+  nextId = 1;
   sent = [];
   cancelStatus = 204;
   answerBooking = async (request) => booked(request);
@@ -107,9 +110,41 @@ test("pressing Book again after a lost connection repeats the same request", asy
   expect(posts()[1].body).toEqual(posts()[0].body);
 });
 
+test("changing the form after a lost connection makes a new request, not a repeat of the old one", async () => {
+  answerBooking = async () => {
+    throw new TypeError("offline");
+  };
+  const dialog = await submit("Thandi");
+  await dialog.findByRole("alert");
+  fireEvent.click(dialog.getByLabelText("This hour every day"));
+  answerBooking = async (request) => booked(request);
+  fireEvent.click(dialog.getByRole("button", { name: "Book" }));
+  await screen.findByText("Thandi (you)");
+  expect(posts()[1].body!.idempotencyKey).not.toBe(posts()[0].body!.idempotencyKey);
+});
+
+test("after the daily reset, a stranger with my name in my old hour is not me", async () => {
+  await submit("Ann");
+  await screen.findByText("Ann (you)");
+  cleanup();
+  bookings = [{ id: "77", slotStart: EASTER_2AM, firstName: "Ann" }];
+  render(<App />);
+  expect(await screen.findByText("Ann")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^Cancel/ })).toBeNull();
+});
+
+test("keyboard focus moves to the message, then back to the row", async () => {
+  await submit("Thandi");
+  const message = await screen.findByText("Booked 2am, Sun 28 March.");
+  await screen.findByText("Thandi (you)");
+  expect(document.activeElement).toBe(message);
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Cancel 2am, Sun 28 March" }));
+});
+
 test("an hour someone else just took is explained and the list refreshed", async () => {
   answerBooking = async () => {
-    bookings = [{ slotStart: EASTER_2AM, firstName: "Ben" }];
+    bookings = [{ id: "99", slotStart: EASTER_2AM, firstName: "Ben" }];
     return takenReply();
   };
   await submit("Thandi");
@@ -171,7 +206,7 @@ test("the race demo sends both bookings before either is answered, then can be u
 });
 
 test("the race demo is off when the room is full", async () => {
-  bookings = slotsFor(ROOMS[0]).map((slotStart) => ({ slotStart, firstName: "Grace" }));
+  bookings = slotsFor(ROOMS[0]).map((slotStart) => ({ id: slotStart, slotStart, firstName: "Grace" }));
   render(<App />);
   const button = await screen.findByRole<HTMLButtonElement>("button", { name: "Send two bookings at once" });
   expect(button.disabled).toBe(true);

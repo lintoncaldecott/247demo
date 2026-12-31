@@ -1,30 +1,28 @@
+import { readSaved, save } from "./storage";
+
 // Cancel tokens stay in this browser: holding one is the only proof that a booking is yours.
+// They are kept by booking id, not by hour, because after the daily reset someone else can
+// have the hour that used to be yours.
 const KEY = "prd.myBookings";
 
-type Mine = { roomId: string; slotStart: string; cancelToken: string };
+type Mine = { id: string; cancelToken: string };
 
 function readAll(): Mine[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? "[]");
+    return JSON.parse(readSaved(KEY) ?? "[]");
   } catch {
     return [];
   }
 }
 
-function writeAll(items: Mine[]): void {
-  localStorage.setItem(KEY, JSON.stringify(items));
+export function remember(items: Mine[]): void {
+  save(KEY, JSON.stringify([...readAll(), ...items.map(({ id, cancelToken }) => ({ id, cancelToken }))]));
 }
 
-export function remember(roomId: string, items: { slotStart: string; cancelToken: string }[]): void {
-  const isReplaced = (old: Mine) => old.roomId === roomId && items.some((item) => item.slotStart === old.slotStart);
-  const added = items.map(({ slotStart, cancelToken }) => ({ roomId, slotStart, cancelToken }));
-  writeAll([...readAll().filter((old) => !isReplaced(old)), ...added]);
-}
-
-export function tokenFor(roomId: string, slotStart: string): string | undefined {
-  return readAll().find((item) => item.roomId === roomId && item.slotStart === slotStart)?.cancelToken;
+export function tokenFor(id: string): string | undefined {
+  return readAll().find((item) => item.id === id)?.cancelToken;
 }
 
 export function forget(cancelToken: string): void {
-  writeAll(readAll().filter((item) => item.cancelToken !== cancelToken));
+  save(KEY, JSON.stringify(readAll().filter((item) => item.cancelToken !== cancelToken)));
 }

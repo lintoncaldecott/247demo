@@ -49,12 +49,12 @@ test("books a free hour", async () => {
   expect(response.status).toBe(201);
   const body = await read<BookResponse>(response);
   expect(body).toEqual({
-    booked: [{ slotStart: EASTER_2AM, cancelToken: expect.any(String) }],
+    booked: [{ id: expect.any(String), slotStart: EASTER_2AM, cancelToken: expect.any(String) }],
     taken: [],
     notes: [],
     replayed: false,
   });
-  expect(await bookingsIn()).toEqual([{ slotStart: EASTER_2AM, firstName: "Ann" }]);
+  expect(await bookingsIn()).toEqual([{ id: body.booked[0].id, slotStart: EASTER_2AM, firstName: "Ann" }]);
 });
 
 test("two simultaneous requests for one hour: one 201, one 409", async () => {

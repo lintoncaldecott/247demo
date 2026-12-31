@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { readSaved, save } from "../storage";
 
 const SEEN_KEY = "prd.seenHowThisWorks";
 
@@ -12,8 +13,8 @@ const CLOCKS: Record<string, string> = {
 };
 
 export function HowThisWorks({ roomId }: { roomId: string }) {
-  const [firstVisit] = useState(() => localStorage.getItem(SEEN_KEY) === null);
-  useEffect(() => localStorage.setItem(SEEN_KEY, "yes"), []);
+  const [firstVisit] = useState(() => readSaved(SEEN_KEY) === null);
+  useEffect(() => save(SEEN_KEY, "yes"), []);
 
   return (
     <details className="how" open={firstVisit}>

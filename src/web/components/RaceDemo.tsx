@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { formatDate, dateInZone, formatHour, hourInZone } from "../../shared/time";
+import { formatDate, dateInZone, formatTime } from "../../shared/time";
 import { ApiFailure, book, cancel } from "../api";
 import { forget, remember } from "../myBookings";
 
@@ -11,7 +11,7 @@ export function RaceDemo({ roomId, freeSlot, zone, onChange }: Props) {
   const [raced, setRaced] = useState<{ slot: string; outcomes: Outcome[] }>();
   const [problem, setProblem] = useState("");
   const winner = raced?.outcomes.find((outcome) => outcome.cancelToken);
-  const slot = raced?.slot ?? freeSlot;
+  const slot = winner ? raced!.slot : freeSlot;
 
   async function race(slotStart: string) {
     setBusy(true);
@@ -27,9 +27,7 @@ export function RaceDemo({ roomId, freeSlot, zone, onChange }: Props) {
     setBusy(true);
     setProblem("");
     try {
-      await cancel(cancelToken).catch((error: unknown) => {
-        if (!(error instanceof ApiFailure && error.status === 404)) throw error;
-      });
+      await cancel(cancelToken);
       forget(cancelToken);
       setRaced(undefined);
       onChange();
@@ -44,7 +42,7 @@ export function RaceDemo({ roomId, freeSlot, zone, onChange }: Props) {
       <h2 id="race-title">Try to double-book</h2>
       {slot ? (
         <p>
-          Ann and Ben both ask for {formatHour(hourInZone(slot, zone))}, {formatDate(dateInZone(slot, zone))}, at the
+          Ann and Ben both ask for {formatTime(slot, zone)}, {formatDate(dateInZone(slot, zone))}, at the
           same moment.
         </p>
       ) : (
@@ -79,7 +77,7 @@ export function RaceDemo({ roomId, freeSlot, zone, onChange }: Props) {
 async function attempt(roomId: string, slotStart: string, name: string): Promise<Outcome> {
   try {
     const { booked } = await book(roomId, { slotStart, firstName: name, idempotencyKey: crypto.randomUUID() });
-    remember(roomId, booked);
+    remember(booked);
     return { name, text: "201: booked", cancelToken: booked[0].cancelToken };
   } catch (error) {
     if (!(error instanceof ApiFailure)) return { name, text: "No answer from the server" };

@@ -3,9 +3,8 @@ import {
   cityOf,
   dateInZone,
   formatDate,
-  formatHour,
+  formatTime,
   formatWeekdayHour,
-  hourInZone,
   type RepeatNote,
 } from "../shared/time";
 import type { BookResponse } from "../shared/types";
@@ -14,7 +13,7 @@ import type { BookResponse } from "../shared/types";
 // because that is the clock the repeat follows.
 export function describeBooking(room: Room, tapped: string, response: BookResponse, viewingZone: string): string {
   const { booked, taken, notes } = response;
-  const hour = formatHour(hourInZone(tapped, room.zone));
+  const hour = formatTime(tapped, room.zone);
 
   const count = `${booked.length} ${booked.length === 1 ? "hour" : "hours"} booked`;
   const missed = taken.map((instant) => formatWeekdayHour(instant, room.zone)).join(", ");

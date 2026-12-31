@@ -7,7 +7,7 @@ import { App } from "../src/web/App";
 
 const detail: RoomDetail = {
   room: { ...findRoom("holy-week")!, totalSlots: 155, filledSlots: 1 },
-  bookings: [{ slotStart: "2027-03-28T02:00:00Z", firstName: "Grace" }],
+  bookings: [{ id: "1", slotStart: "2027-03-28T02:00:00Z", firstName: "Grace" }],
 };
 const fetchStub = vi.fn<typeof fetch>();
 
@@ -65,6 +65,20 @@ test("a room that cannot be reached offers another try, which works", async () =
   await vi.advanceTimersByTimeAsync(2000);
   expect(await screen.findByText("Could not reach the prayer room.")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+  expect(await screen.findByRole("heading", { name: "Holy Week prayer room" })).toBeTruthy();
+});
+
+test("the room still opens when the browser blocks storage", async () => {
+  vi.stubGlobal("localStorage", {
+    getItem: () => {
+      throw new DOMException("blocked", "SecurityError");
+    },
+    setItem: () => {
+      throw new DOMException("blocked", "SecurityError");
+    },
+    clear: () => {},
+  });
+  render(<App />);
   expect(await screen.findByRole("heading", { name: "Holy Week prayer room" })).toBeTruthy();
 });
 

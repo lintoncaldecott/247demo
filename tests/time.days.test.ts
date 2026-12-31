@@ -74,6 +74,15 @@ test("plain day has no tag and no change row", () => {
   expect(days.every((d) => d.tag === undefined && d.rows.every((r) => r.kind === "slot"))).toBe(true);
 });
 
+test("a zone on the half hour shows its minutes", () => {
+  const [first] = buildDays(holy, "Asia/Kolkata")[0].rows;
+  expect(first).toMatchObject({ instant: "2027-03-21T18:00:00Z", label: "11:30pm", roomLabel: "Sun 6pm London time" });
+});
+
+test("safeZone tidies the spelling, so the room's own zone is recognised", () => {
+  expect(safeZone("europe/london", "America/Los_Angeles")).toBe("Europe/London");
+});
+
 test("safeZone falls back on an unknown zone", () => {
   expect(safeZone("Mars/Olympus", "Europe/London")).toBe("Europe/London");
   expect(safeZone(undefined, "Europe/London")).toBe("Europe/London");

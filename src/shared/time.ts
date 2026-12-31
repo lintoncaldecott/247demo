@@ -31,8 +31,8 @@ export type DayGroup = {
 export function safeZone(zone: string | undefined, fallback: string): string {
   if (!zone) return fallback;
   try {
-    new Intl.DateTimeFormat("en-GB", { timeZone: zone });
-    return zone;
+    // The resolved name has the standard spelling, so "europe/london" still matches a room's zone.
+    return new Intl.DateTimeFormat("en-GB", { timeZone: zone }).resolvedOptions().timeZone;
   } catch {
     return fallback;
   }
@@ -47,8 +47,15 @@ export function cityOf(zone: string): string {
   return zone.split("/").at(-1)!.replaceAll("_", " ");
 }
 
-export function formatHour(hour: number): string {
-  return `${hour % 12 || 12}${hour < 12 ? "am" : "pm"}`;
+function formatHour(hour: number, minute = 0): string {
+  const minutes = minute ? `:${String(minute).padStart(2, "0")}` : "";
+  return `${hour % 12 || 12}${minutes}${hour < 12 ? "am" : "pm"}`;
+}
+
+// "2am", or "7:30am" in a zone that is not a whole number of hours from the room's
+export function formatTime(instant: string, zone: string): string {
+  const local = inZone(instant, zone);
+  return formatHour(local.hour, local.minute);
 }
 
 function weekdayOf(date: Temporal.PlainDate): string {
@@ -64,13 +71,12 @@ export function formatDate(date: string): string {
 // "Sun 21 March 2027, 6pm"
 export function formatMoment(instant: string, zone: string): string {
   const local = inZone(instant, zone);
-  return `${formatDate(local.toPlainDate().toString())} ${local.year}, ${formatHour(local.hour)}`;
+  return `${formatDate(local.toPlainDate().toString())} ${local.year}, ${formatTime(instant, zone)}`;
 }
 
 // "Tue 1am"
 export function formatWeekdayHour(instant: string, zone: string): string {
-  const local = inZone(instant, zone);
-  return `${weekdayOf(local.toPlainDate())} ${formatHour(local.hour)}`;
+  return `${weekdayOf(inZone(instant, zone).toPlainDate())} ${formatTime(instant, zone)}`;
 }
 
 function zoneShortName(instant: string, zone: string): string {
@@ -115,7 +121,7 @@ export function buildDays(room: Room, viewingZone: string): DayGroup[] {
     }
     previous = inRoom;
 
-    const row: SlotRow = { kind: "slot", instant, label: formatHour(viewed.hour) };
+    const row: SlotRow = { kind: "slot", instant, label: formatTime(instant, viewingZone) };
     if (viewingZone !== room.zone) {
       row.roomLabel = `${formatWeekdayHour(instant, room.zone)} ${cityOf(room.zone)} time`;
     }

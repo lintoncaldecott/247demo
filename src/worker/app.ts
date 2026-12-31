@@ -58,7 +58,7 @@ export function createApp({ query, resetSecret, allow }: Deps): Hono {
     const { slotStart, firstName, idempotencyKey, everyDay } = request;
     const { instants, notes } = everyDay ? dailyRepeat(room, slotStart) : { instants: [slotStart], notes: [] };
     const respond = (made: Booking[], replayed: boolean): BookResponse => ({
-      booked: made.map(({ slotStart, cancelToken }) => ({ slotStart, cancelToken })),
+      booked: made.map(({ id, slotStart, cancelToken }) => ({ id, slotStart, cancelToken })),
       taken: instants.filter((instant) => !made.some((booking) => booking.slotStart === instant)),
       notes,
       replayed,

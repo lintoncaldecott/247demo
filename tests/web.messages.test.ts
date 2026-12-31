@@ -4,7 +4,7 @@ import { describeBooking } from "../src/web/messages";
 
 const autumn = findRoom("autumn-week")!;
 const response = (reason: "repeated-hour-first" | "repeated-hour-tapped") => ({
-  booked: [{ slotStart: "2027-10-26T00:00:00Z", cancelToken: "t" }],
+  booked: [{ id: "1", slotStart: "2027-10-26T00:00:00Z", cancelToken: "t" }],
   taken: [],
   notes: [{ date: "2027-10-31", reason }],
   replayed: false,

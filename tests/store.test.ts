@@ -24,7 +24,9 @@ test("a slot can be booked once", async () => {
   const b = await insertBookings(q, "holy-week", ["2027-03-28T01:00:00Z"], "Ben", "k2");
   expect(a).toHaveLength(1);
   expect(b).toHaveLength(0);
-  expect(await listBookings(q, "holy-week")).toEqual([{ slotStart: "2027-03-28T01:00:00Z", firstName: "Ann" }]);
+  expect(await listBookings(q, "holy-week")).toEqual([
+    { id: a[0].id, slotStart: "2027-03-28T01:00:00Z", firstName: "Ann" },
+  ]);
 });
 
 test("a batch books the free instants and reports only those", async () => {

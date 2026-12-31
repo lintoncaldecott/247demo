@@ -266,6 +266,10 @@ progress {
   background: var(--ink);
 }
 
+.message :focus-visible {
+  outline-color: #ffffff;
+}
+
 .message p {
   flex: 1;
   margin: 0;
