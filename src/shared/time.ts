@@ -47,7 +47,7 @@ export function cityOf(zone: string): string {
   return zone.split("/").at(-1)!.replaceAll("_", " ");
 }
 
-function formatHour(hour: number): string {
+export function formatHour(hour: number): string {
   return `${hour % 12 || 12}${hour < 12 ? "am" : "pm"}`;
 }
 
@@ -174,4 +174,9 @@ export function dailyRepeat(room: Room, tappedInstant: string): { instants: stri
 
 export function hourInZone(instant: string, zone: string): number {
   return inZone(instant, zone).hour;
+}
+
+// "2027-03-28"
+export function dateInZone(instant: string, zone: string): string {
+  return inZone(instant, zone).toPlainDate().toString();
 }

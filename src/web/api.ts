@@ -1,4 +1,4 @@
-import type { ApiError, RoomDetail, RoomSummary } from "../shared/types";
+import type { ApiError, BookRequest, BookResponse, RoomDetail, RoomSummary } from "../shared/types";
 
 const RETRY_AFTER_MS = 1500;
 
@@ -34,4 +34,18 @@ export function getRooms(): Promise<RoomSummary[]> {
 
 export function getRoom(id: string): Promise<RoomDetail> {
   return read(`/api/rooms/${encodeURIComponent(id)}`);
+}
+
+// Not retried here: the caller sends it again with the same idempotencyKey.
+export async function book(roomId: string, booking: BookRequest): Promise<BookResponse> {
+  const response = await request(`/api/rooms/${encodeURIComponent(roomId)}/bookings`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(booking),
+  });
+  return response.json();
+}
+
+export async function cancel(cancelToken: string): Promise<void> {
+  await request(`/api/bookings/${encodeURIComponent(cancelToken)}`, { method: "DELETE" });
 }

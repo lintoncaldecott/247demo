@@ -22,7 +22,7 @@ export function HowThisWorks({ roomId }: { roomId: string }) {
         <li>The room is a chain of real hours, one after another, from start to end. Each slot is one of them.</li>
         <li>{CLOCKS[roomId]}</li>
         <li>Changing “Viewing in” changes the labels, not the hours. A booking stays at the same moment.</li>
-        <li>The database refuses a second booking for the same hour, even if two arrive at once.</li>
+        <li>The database refuses a second booking for the same hour, even if two arrive at once. “Try to double-book” below sends two for real.</li>
         <li>This demo ignores today’s date, so every free hour can be booked. It resets every day.</li>
       </ul>
     </details>
