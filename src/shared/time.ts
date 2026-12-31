@@ -143,7 +143,8 @@ export type RepeatNote = { date: string; reason: "no-such-hour" | "repeated-hour
 // Each date is asked for that hour twice, preferring the earlier and then the later answer.
 // They agree on a plain day, differ when the hour repeats, and miss the hour when it is skipped.
 export function dailyRepeat(room: Room, tappedInstant: string): { instants: string[]; notes: RepeatNote[] } {
-  if (!isSlot(room, tappedInstant)) throw new RangeError(`${tappedInstant} is not a slot in ${room.id}`);
+  const slots = new Set(slotsFor(room)); // built once: the free Workers plan allows 10 ms of CPU
+  if (!slots.has(tappedInstant)) throw new RangeError(`${tappedInstant} is not a slot in ${room.id}`);
 
   const { hour } = inZone(tappedInstant, room.zone);
   const lastDate = inZone(room.end, room.zone).toPlainDate();
@@ -160,10 +161,10 @@ export function dailyRepeat(room: Room, tappedInstant: string): { instants: stri
 
     if (later.hour !== hour) {
       // Only worth a note if the clocks change while the room is running.
-      if (isSlot(room, second)) notes.push({ date, reason: "no-such-hour" });
+      if (slots.has(second)) notes.push({ date, reason: "no-such-hour" });
       continue;
     }
-    const matches = [...new Set([first, second])].filter((instant) => isSlot(room, instant));
+    const matches = [...new Set([first, second])].filter((instant) => slots.has(instant));
     if (matches.length === 0) continue; // the room has not started, or has ended
     const tapped = matches.includes(tappedInstant);
     instants.push(tapped ? tappedInstant : matches[0]);

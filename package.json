@@ -16,7 +16,8 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx --env-file=.env.local scripts/migrate.ts",
     "race": "tsx scripts/race.ts",
-    "deploy": "vite build && wrangler deploy"
+    "deploy": "vite build && wrangler deploy",
+    "reset:live": "tsx --env-file=.env.local scripts/reset-live.ts https://prayer-room-demo.linton-243.workers.dev"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.4",
