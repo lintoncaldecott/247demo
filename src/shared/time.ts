@@ -133,45 +133,36 @@ function nameRepeatedHours(day: DayGroup, zone: string): void {
 export type RepeatNote = { date: string; reason: "no-such-hour" | "repeated-hour-first" | "repeated-hour-tapped" };
 
 // "The same hour every day" means the same hour on the room's own clock, not every 24 hours.
+// Each date is asked for that hour twice, preferring the earlier and then the later answer.
+// They agree on a plain day, differ when the hour repeats, and miss the hour when it is skipped.
 export function dailyRepeat(room: Room, tappedInstant: string): { instants: string[]; notes: RepeatNote[] } {
   if (!isSlot(room, tappedInstant)) throw new RangeError(`${tappedInstant} is not a slot in ${room.id}`);
 
   const { hour } = inZone(tappedInstant, room.zone);
-  const slotsByDate = new Map<string, string[]>();
-  for (const instant of slotsFor(room)) {
-    const local = inZone(instant, room.zone);
-    const date = local.toPlainDate().toString();
-    const matches = slotsByDate.get(date) ?? [];
-    if (local.hour === hour) matches.push(instant);
-    slotsByDate.set(date, matches);
-  }
-
+  const lastDate = inZone(room.end, room.zone).toPlainDate();
   const instants: string[] = [];
   const notes: RepeatNote[] = [];
-  for (const [date, matches] of slotsByDate) {
-    if (matches.length === 0) {
-      if (hourIsSkipped(room, date, hour)) notes.push({ date, reason: "no-such-hour" });
-    } else if (matches.length === 1) {
-      instants.push(matches[0]);
-    } else if (matches.includes(tappedInstant)) {
-      instants.push(tappedInstant);
-      notes.push({ date, reason: "repeated-hour-tapped" });
-    } else {
-      instants.push(matches[0]);
-      notes.push({ date, reason: "repeated-hour-first" });
+
+  let day = inZone(room.start, room.zone).toPlainDate();
+  for (; Temporal.PlainDate.compare(day, lastDate) <= 0; day = day.add({ days: 1 })) {
+    const date = day.toString();
+    const wanted = day.toPlainDateTime({ hour });
+    const earlier = wanted.toZonedDateTime(room.zone, { disambiguation: "earlier" });
+    const later = wanted.toZonedDateTime(room.zone, { disambiguation: "later" });
+    const [first, second] = [earlier, later].map((local) => formatInstant(local.epochMilliseconds));
+
+    if (later.hour !== hour) {
+      // Only worth a note if the clocks change while the room is running.
+      if (isSlot(room, second)) notes.push({ date, reason: "no-such-hour" });
+      continue;
     }
+    const matches = [...new Set([first, second])].filter((instant) => isSlot(room, instant));
+    if (matches.length === 0) continue; // the room has not started, or has ended
+    const tapped = matches.includes(tappedInstant);
+    instants.push(tapped ? tappedInstant : matches[0]);
+    if (matches.length === 2) notes.push({ date, reason: tapped ? "repeated-hour-tapped" : "repeated-hour-first" });
   }
   return { instants, notes };
-}
-
-// True when the clocks jump over this hour while the room is running. Temporal resolves a
-// local time that does not exist to a later one, so a different hour comes back.
-function hourIsSkipped(room: Room, date: string, hour: number): boolean {
-  const resolved = Temporal.PlainDate.from(date).toZonedDateTime({
-    timeZone: room.zone,
-    plainTime: new Temporal.PlainTime(hour),
-  });
-  return resolved.hour !== hour && isSlot(room, formatInstant(resolved.epochMilliseconds));
 }
 
 export function hourInZone(instant: string, zone: string): number {
