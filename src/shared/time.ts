@@ -173,3 +173,7 @@ function hourIsSkipped(room: Room, date: string, hour: number): boolean {
   });
   return resolved.hour !== hour && isSlot(room, formatInstant(resolved.epochMilliseconds));
 }
+
+export function hourInZone(instant: string, zone: string): number {
+  return inZone(instant, zone).hour;
+}
