@@ -61,6 +61,12 @@ export function formatDate(date: string): string {
   return `${weekdayOf(d)} ${d.day} ${d.toLocaleString("en-GB", { month: "long" })}`;
 }
 
+// "Sun 21 March 2027, 6pm"
+export function formatMoment(instant: string, zone: string): string {
+  const local = inZone(instant, zone);
+  return `${formatDate(local.toPlainDate().toString())} ${local.year}, ${formatHour(local.hour)}`;
+}
+
 // "Tue 1am"
 export function formatWeekdayHour(instant: string, zone: string): string {
   const local = inZone(instant, zone);
@@ -71,7 +77,8 @@ function zoneShortName(instant: string, zone: string): string {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: zone, timeZoneName: "short" }).formatToParts(
     new Date(instant),
   );
-  return parts.find((part) => part.type === "timeZoneName")!.value;
+  const name = parts.find((part) => part.type === "timeZoneName")!.value;
+  return name === "GMT+0" ? "GMT" : name; // Chrome and Node disagree on London's winter name
 }
 
 function clockChangeText(room: Room, before: Temporal.ZonedDateTime, after: Temporal.ZonedDateTime): string {

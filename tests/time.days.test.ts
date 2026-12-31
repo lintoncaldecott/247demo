@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { findRoom } from "../src/shared/rooms";
 import { buildDays, safeZone, slotsFor, type SlotRow } from "../src/shared/time";
 
@@ -27,6 +27,17 @@ test("autumn night has two distinct 1am rows", () => {
     kind: "clock-change",
     text: "London clocks go back here: the room has two 1am hours tonight",
   });
+});
+
+test("the second 1am reads GMT in browsers that call it GMT+0", () => {
+  // Chrome's data names London's winter time "GMT+0"; Node's names it "GMT".
+  const real = Intl.DateTimeFormat.prototype.formatToParts;
+  const spy = vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockImplementation(function (this: Intl.DateTimeFormat, date) {
+    return real.call(this, date).map((part) => (part.value === "GMT" ? { ...part, value: "GMT+0" } : part));
+  });
+  const day = buildDays(autumn, "Europe/London").find((d) => d.date === "2027-10-31")!;
+  spy.mockRestore();
+  expect(day.rows.map((r) => r.kind === "slot" && r.label)).toContain("1am GMT");
 });
 
 test("viewing the spring night from Seattle", () => {
