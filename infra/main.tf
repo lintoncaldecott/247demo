@@ -3,6 +3,9 @@ resource "neon_project" "demo" {
   name      = var.project_name
   region_id = var.region
 
+  # Six hours, as the project already has. The provider would otherwise ask for 24.
+  history_retention_seconds = 21600
+
   branch {
     name = "production"
   }
